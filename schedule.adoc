@@ -192,8 +192,7 @@
 * Topics: Condition variables and producer / consumer pattern
 * Topics Serial vs parallel execution, theoretical vs measured speedup, efficiency, Amdahl's law, sync overhead & contention
 * (Async) Lab Nov 25: link:assts/async-performance-lab.html[Performance Practice] (due Dec 5)
-* Review video lecture on parallel performance on your own, watch here
-* Review video lecture going over practice quiz 4 solutions, watch here
+* Review video lecture going over practice quiz 4 solutions, watch link:https://youtu.be/bQTbCKhLHtg[here]
 * link:assts/practice04-f26.html[Practice Quiz 04] / link:assts/practice04-f26-solns.pdf[Solutions]
 * link:assts/quiz03-solutions.pdf[Quiz 3 Solutions]
 * link:assts/quiz3forkproblem-detailed-soln.pdf[Quiz 3 Fork Problem: Detailed Solution]
