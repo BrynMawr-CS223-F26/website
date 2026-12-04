@@ -9,7 +9,7 @@ include::header.adoc[]
 [discrete]
 = {title}
 
-**Due Dec 9 at midnight.**
+**Due Dec 11 at midnight.**
 
 
 {nbsp} +
@@ -23,8 +23,6 @@ In this assignment, you will implement two programs that divide computational wo
 
 In Part 1, you will use **processes** to compute the sum of an array. In Part 2, you will use **threads** to compute a histogram and investigate parallel performance.
 
-{nbsp} +
-{nbsp} +
 
 By the end of this assignment, you should be able to:
 
@@ -35,8 +33,6 @@ By the end of this assignment, you should be able to:
 - Avoid data races using thread-local storage.
 - Measure and interpret parallel speedup.
 
-{nbsp} +
-{nbsp} +
 
 ---
 [discrete]
@@ -129,7 +125,8 @@ gcc -Wall -Wextra -std=c11 -o process_sum process_sum.c
 ./process_sum 1000000 4
 ----
 
-Example output:
+[discrete]
+== Example output:
 
 [source]
 ----
@@ -151,19 +148,215 @@ Answer the following in your README:
 2. Why do we need both pipes and `waitpid()`? What different purposes do they serve?
 3. What would happen if the parent failed to close its unused write ends of the pipes before reading for end-of-file?
 
+---
+[discrete]
+= Part 2: Multithreaded Histogram
+{nbsp} +
+
+[discrete]
+== Background
+
+Unlike processes, threads within the same process share an address space. This makes it easier for threads to access common data, but it also introduces the possibility of data races.
+
+Consider the operation:
+
+[source]
+----
+histogram[value]++;
+----
+
+If multiple threads execute this statement concurrently, updates can be lost because incrementing an integer is not an atomic operation.
+
+One solution is to use a mutex. Another approach is to avoid concurrent writes entirely by giving each thread its own private histogram and combining the results afterward.
+
+For this problem, you will implement the second approach.
+
+[discrete]
+== Task
+
+Write a program named `thread_histogram.c` that computes a histogram using POSIX threads.
+
+Your program should:
+
+1. Accept an array length `N` and thread count `T`.
+2. Allocate an integer array with `N` elements.
+3. Initialize its elements using: `array[i] = (int)((i % 16) * 17 + 3) % 16;`
+4. Create a histogram with 16 bins, numbered 0–15.
+5. Divide the input array into `T` contiguous, nonoverlapping segments.
+6. Create `T` worker threads.
+7. Give each worker its own private histogram.
+8. Have each worker count the values in its assigned segment.
+9. Join all worker threads.
+10. Merge the private histograms into the final histogram.
+11. Verify the result against a sequential implementation.
+
+As in Part 1, require `N >= 1` and `1 <= T <= N`.
+
+[discrete]
+== Example
+
+Given:
+
+[source]
+----
+Input:  0 1 1 2 0 3 1 2
+----
+
+The nonzero histogram bins are:
+
+[source]
+----
+Bin 0: 2
+Bin 1: 3
+Bin 2: 2
+Bin 3: 1
+----
+
+All remaining bins contain zero.
+
+[discrete]
+== Required worker structure
+
+You may design your own worker argument structure. For example:
+
+[source]
+----
+typedef struct {
+    const int *array;
+    size_t start;
+    size_t end;
+    size_t local_hist[16];
+} WorkerArgs;
+----
+
+Each thread receives a pointer to its own `WorkerArgs`.
+
+Your worker function should have the signature: `void *histogram_worker(void *arg);`
+
+[discrete]
+== Requirements
+
+- Use `pthread_create()` and `pthread_join()`.
+- Each thread must process only its assigned segment.
+- Each thread must write only to its own histogram while counting.
+- Merge results only after the threads have finished.
+- Do not use global variables for worker results.
+- Do not use a mutex in this implementation.
+- Verify that the sum of all histogram bins equals `N`.
+- Verify that every bin matches the sequential histogram.
+
+**Important:** The absence of a mutex is intentional. Your design should avoid concurrent writes to the same memory location.
+
+[discrete]
+== Performance experiment
+
+Run the histogram program using:
+
+- 1 thread
+- 2 threads
+- 4 threads
+
+Use an input size large enough to make timing meaningful, such as `N = 10,000,000`.
+
+Measure the execution time of the parallel histogram computation using `clock_gettime()` with `CLOCK_MONOTONIC`.
+
+Start timing immediately before creating the worker threads and stop immediately after merging the private histograms. Do not include array initialization, sequential verification, or output in the timed region.
+
+Run each configuration three times and report the median elapsed time.
+
+Calculate speedup using:
+
 [stem]
 ++++
-S(N)=\frac{T_1}{T_N},\qquad E(N)=\frac{S(N)}{N}\times100\% 
+S(T) = \frac{\text{Time with 1 thread}}{\text{Time with T threads}}
 ++++
 
-Verify that the sum is the same across configurations.
+Record your results in a table:
 
+[cols="3", options="header"]
+|===
+
+| Threads | Median time (seconds) | Speedup
+
+| 1
+|
+| 1.00
+
+| 2
+|
+|
+
+| 4
+|
+|
+
+|===
+
+Your speedup does not have to be greater than 1. You are being evaluated on your implementation and analysis, not on achieving a particular performance result.
+
+[discrete]
+== Example compilation
+
+[source]
+----
+gcc -Wall -Wextra -std=c11 -pthread -o thread_histogram thread_histogram.c
+----
+
+[source]
+----
+./thread_histogram 10000000 4
+----
+
+[source]
+----
+Threads: 4
+Correct: YES
+Elapsed time: <measured value> seconds
+----
+
+[discrete]
+== Questions
+
+Answer the following in your README:
+
+1. Why is it unsafe for every thread to increment the same shared histogram without synchronization?
+2. Why does using thread-local histograms avoid this problem?
+3. Does adding more threads always improve performance? Explain using your results.
+4. What additional work or overhead limits the speedup of this implementation?
+
+---
+[discrete]
+= Part 3: Processes vs Threads
+
+Answer the following questions in your README.
+
+- **Communication:** access to allocated memory. Explain why these two approaches were appropriate for their respective programs.
+
+- **Design tradeoffs:** Suppose you were designing a parallel program that processes a very large dataset. Identify one advantage of using multiple processes and one advantage of using multiple threads. Explain a situation in which you might prefer each approach.
+
+Keep your answers concise. A few thoughtful sentences per question are sufficient.
 
 = Submit your Work
 
 Push you work to your Github homework repo to submit your work. Place your files in a new folder 
-`/async-performance-lab`. Please provide:
+`/hw5`. Please provide:
 
-Submit your completed table and answers to the analysis questions. You can use a text file or upload a pdf
-or whatever format, as long as I can read it. No new C implementation is required.
+[source]
+----
+process_sum.c
+thread_histogram.c
+README.md
+----
 
+Your `README.md` must include:
+
+- Your name.
+- Compilation and execution instructions.
+- Answers to the Part 1 questions.
+- Your Part 2 performance table and questions.
+- Answers to the Part 3 questions.
+- Any known limitations or incomplete features.
+
+Your programs must compile and execute on the course Linux servers.
+
+Do not submit compiled executables or large generated datasets.

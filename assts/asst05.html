@@ -21,7 +21,7 @@
 <div id="content">
 <h2 id="_multiprocessing_multithreading" class="discrete">Multiprocessing &amp; Multithreading</h2>
 <div class="paragraph">
-<p><strong>Due Dec 9 at midnight.</strong></p>
+<p><strong>Due Dec 11 at midnight.</strong></p>
 </div>
 <div class="paragraph">
 <p>&#160;<br>
@@ -34,10 +34,6 @@
 </div>
 <div class="paragraph">
 <p>In Part 1, you will use <strong>processes</strong> to compute the sum of an array. In Part 2, you will use <strong>threads</strong> to compute a histogram and investigate parallel performance.</p>
-</div>
-<div class="paragraph">
-<p>&#160;<br>
-&#160;<br></p>
 </div>
 <div class="paragraph">
 <p>By the end of this assignment, you should be able to:</p>
@@ -63,10 +59,6 @@
 <p>Measure and interpret parallel speedup.</p>
 </li>
 </ul>
-</div>
-<div class="paragraph">
-<p>&#160;<br>
-&#160;<br></p>
 </div>
 <hr>
 <h2 id="_part_1_multiprocess_array_sum" class="discrete">Part 1: Multiprocess Array Sum</h2>
@@ -211,9 +203,7 @@
 ./process_sum 1000000 4</code></pre>
 </div>
 </div>
-<div class="paragraph">
-<p>Example output:</p>
-</div>
+<h3 id="_example_output" class="discrete">Example output:</h3>
 <div class="listingblock">
 <div class="content">
 <pre class="highlight"><code>Sequential sum: 50500000
@@ -244,31 +234,335 @@ Correct: YES</code></pre>
 </li>
 </ol>
 </div>
-<div class="stemblock">
+<hr>
+<h2 id="_part_2_multithreaded_histogram" class="discrete">Part 2: Multithreaded Histogram</h2>
+<div class="paragraph">
+<p>&#160;<br></p>
+</div>
+<h3 id="_background_2" class="discrete">Background</h3>
+<div class="paragraph">
+<p>Unlike processes, threads within the same process share an address space. This makes it easier for threads to access common data, but it also introduces the possibility of data races.</p>
+</div>
+<div class="paragraph">
+<p>Consider the operation:</p>
+</div>
+<div class="listingblock">
 <div class="content">
-\[S(N)=\frac{T_1}{T_N},\qquad E(N)=\frac{S(N)}{N}\times100\%\]
+<pre class="highlight"><code>histogram[value]++;</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>Verify that the sum is the same across configurations.</p>
+<p>If multiple threads execute this statement concurrently, updates can be lost because incrementing an integer is not an atomic operation.</p>
+</div>
+<div class="paragraph">
+<p>One solution is to use a mutex. Another approach is to avoid concurrent writes entirely by giving each thread its own private histogram and combining the results afterward.</p>
+</div>
+<div class="paragraph">
+<p>For this problem, you will implement the second approach.</p>
+</div>
+<h3 id="_task_2" class="discrete">Task</h3>
+<div class="paragraph">
+<p>Write a program named <code>thread_histogram.c</code> that computes a histogram using POSIX threads.</p>
+</div>
+<div class="paragraph">
+<p>Your program should:</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Accept an array length <code>N</code> and thread count <code>T</code>.</p>
+</li>
+<li>
+<p>Allocate an integer array with <code>N</code> elements.</p>
+</li>
+<li>
+<p>Initialize its elements using: <code>array[i] = (int)((i % 16) * 17 + 3) % 16;</code></p>
+</li>
+<li>
+<p>Create a histogram with 16 bins, numbered 0–15.</p>
+</li>
+<li>
+<p>Divide the input array into <code>T</code> contiguous, nonoverlapping segments.</p>
+</li>
+<li>
+<p>Create <code>T</code> worker threads.</p>
+</li>
+<li>
+<p>Give each worker its own private histogram.</p>
+</li>
+<li>
+<p>Have each worker count the values in its assigned segment.</p>
+</li>
+<li>
+<p>Join all worker threads.</p>
+</li>
+<li>
+<p>Merge the private histograms into the final histogram.</p>
+</li>
+<li>
+<p>Verify the result against a sequential implementation.</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>As in Part 1, require <code>N &gt;= 1</code> and <code>1 &#8656; T &#8656; N</code>.</p>
+</div>
+<h3 id="_example_2" class="discrete">Example</h3>
+<div class="paragraph">
+<p>Given:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code>Input:  0 1 1 2 0 3 1 2</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The nonzero histogram bins are:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code>Bin 0: 2
+Bin 1: 3
+Bin 2: 2
+Bin 3: 1</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>All remaining bins contain zero.</p>
+</div>
+<h3 id="_required_worker_structure" class="discrete">Required worker structure</h3>
+<div class="paragraph">
+<p>You may design your own worker argument structure. For example:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code>typedef struct {
+    const int *array;
+    size_t start;
+    size_t end;
+    size_t local_hist[16];
+} WorkerArgs;</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Each thread receives a pointer to its own <code>WorkerArgs</code>.</p>
+</div>
+<div class="paragraph">
+<p>Your worker function should have the signature: <code>void *histogram_worker(void *arg);</code></p>
+</div>
+<h3 id="_requirements_2" class="discrete">Requirements</h3>
+<div class="ulist">
+<ul>
+<li>
+<p>Use <code>pthread_create()</code> and <code>pthread_join()</code>.</p>
+</li>
+<li>
+<p>Each thread must process only its assigned segment.</p>
+</li>
+<li>
+<p>Each thread must write only to its own histogram while counting.</p>
+</li>
+<li>
+<p>Merge results only after the threads have finished.</p>
+</li>
+<li>
+<p>Do not use global variables for worker results.</p>
+</li>
+<li>
+<p>Do not use a mutex in this implementation.</p>
+</li>
+<li>
+<p>Verify that the sum of all histogram bins equals <code>N</code>.</p>
+</li>
+<li>
+<p>Verify that every bin matches the sequential histogram.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p><strong>Important:</strong> The absence of a mutex is intentional. Your design should avoid concurrent writes to the same memory location.</p>
+</div>
+<h3 id="_performance_experiment" class="discrete">Performance experiment</h3>
+<div class="paragraph">
+<p>Run the histogram program using:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>1 thread</p>
+</li>
+<li>
+<p>2 threads</p>
+</li>
+<li>
+<p>4 threads</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Use an input size large enough to make timing meaningful, such as <code>N = 10,000,000</code>.</p>
+</div>
+<div class="paragraph">
+<p>Measure the execution time of the parallel histogram computation using <code>clock_gettime()</code> with <code>CLOCK_MONOTONIC</code>.</p>
+</div>
+<div class="paragraph">
+<p>Start timing immediately before creating the worker threads and stop immediately after merging the private histograms. Do not include array initialization, sequential verification, or output in the timed region.</p>
+</div>
+<div class="paragraph">
+<p>Run each configuration three times and report the median elapsed time.</p>
+</div>
+<div class="paragraph">
+<p>Calculate speedup using:</p>
+</div>
+<div class="stemblock">
+<div class="content">
+\[S(T) = \frac{\text{Time with 1 thread}}{\text{Time with T threads}}\]
+</div>
+</div>
+<div class="paragraph">
+<p>Record your results in a table:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 33.3333%;">
+<col style="width: 33.3333%;">
+<col style="width: 33.3334%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Threads</th>
+<th class="tableblock halign-left valign-top">Median time (seconds)</th>
+<th class="tableblock halign-left valign-top">Speedup</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1.00</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>Your speedup does not have to be greater than 1. You are being evaluated on your implementation and analysis, not on achieving a particular performance result.</p>
+</div>
+<h3 id="_example_compilation" class="discrete">Example compilation</h3>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code>gcc -Wall -Wextra -std=c11 -pthread -o thread_histogram thread_histogram.c</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code>./thread_histogram 10000000 4</code></pre>
+</div>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code>Threads: 4
+Correct: YES
+Elapsed time: &lt;measured value&gt; seconds</code></pre>
+</div>
+</div>
+<h3 id="_questions_2" class="discrete">Questions</h3>
+<div class="paragraph">
+<p>Answer the following in your README:</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Why is it unsafe for every thread to increment the same shared histogram without synchronization?</p>
+</li>
+<li>
+<p>Why does using thread-local histograms avoid this problem?</p>
+</li>
+<li>
+<p>Does adding more threads always improve performance? Explain using your results.</p>
+</li>
+<li>
+<p>What additional work or overhead limits the speedup of this implementation?</p>
+</li>
+</ol>
+</div>
+<hr>
+<h2 id="_part_3_processes_vs_threads" class="discrete">Part 3: Processes vs Threads</h2>
+<div class="paragraph">
+<p>Answer the following questions in your README.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>Communication:</strong> access to allocated memory. Explain why these two approaches were appropriate for their respective programs.</p>
+</li>
+<li>
+<p><strong>Design tradeoffs:</strong> Suppose you were designing a parallel program that processes a very large dataset. Identify one advantage of using multiple processes and one advantage of using multiple threads. Explain a situation in which you might prefer each approach.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Keep your answers concise. A few thoughtful sentences per question are sufficient.</p>
 </div>
 <div class="sect1">
 <h2 id="_submit_your_work">Submit your Work</h2>
 <div class="sectionbody">
 <div class="paragraph">
 <p>Push you work to your Github homework repo to submit your work. Place your files in a new folder
-<code>/async-performance-lab</code>. Please provide:</p>
+<code>/hw5</code>. Please provide:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code>process_sum.c
+thread_histogram.c
+README.md</code></pre>
+</div>
 </div>
 <div class="paragraph">
-<p>Submit your completed table and answers to the analysis questions. You can use a text file or upload a pdf
-or whatever format, as long as I can read it. No new C implementation is required.</p>
+<p>Your <code>README.md</code> must include:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Your name.</p>
+</li>
+<li>
+<p>Compilation and execution instructions.</p>
+</li>
+<li>
+<p>Answers to the Part 1 questions.</p>
+</li>
+<li>
+<p>Your Part 2 performance table and questions.</p>
+</li>
+<li>
+<p>Answers to the Part 3 questions.</p>
+</li>
+<li>
+<p>Any known limitations or incomplete features.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Your programs must compile and execute on the course Linux servers.</p>
+</div>
+<div class="paragraph">
+<p>Do not submit compiled executables or large generated datasets.</p>
 </div>
 </div>
 </div>
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-11-24 17:47:23 -0500
+Last updated 2026-12-04 10:34:45 -0500
 </div>
 </div>
 <script type="text/x-mathjax-config">
