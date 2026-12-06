@@ -201,6 +201,7 @@
 
 |
 * link:lectures/week12lecture2.pdf[Week 13 Lecture]
+* link:lectures/week13notes.pdf[Week 13 Notes]
 // * link:lectures/Lecture-Week12-April9-Malloc.pdf[Lecture April 14]
 // * link:lectures/Lecture-Week13-April16-CodeOpt.pdf[Lecture April 16]
 
