@@ -228,6 +228,7 @@
 * Topics: Rust ownership and borrowing compared to C
 * Topics: Memory safety and systems programming programming language design
 * Lab December 9: **Final Review Session**
+* link:assts/practice_final.pdf[Practice Final]
 
 |
 
